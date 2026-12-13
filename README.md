@@ -26,3 +26,7 @@ This link is pinned to one exact version (commit `deb16131578d499e7aed98a25b26c1
 **[What it changes, its checks and evidence →](crows-foot/README.md)** · Problems with this mod: open an issue here (no tokens, private schemas or credentials). ModJolt itself: [its repository](https://github.com/modjolt/modjolt).
 
 Made with [ModJolt](https://github.com/modjolt/modjolt): *Don't rebuild it. Make it yours.* Independent mod, not endorsed by the drawDB project. The code change is a modification of drawDB and is licensed AGPL-3.0 like drawDB ([UPSTREAM-LICENSE](crows-foot/UPSTREAM-LICENSE)); this repository's own checks and docs are MIT ([LICENSE](LICENSE)).
+
+---
+
+**[More mods in the ModJolt catalog →](https://github.com/modjolt/modjolt#the-catalog)** · **[Make your own →](https://github.com/modjolt/modjolt#make-your-own)**
