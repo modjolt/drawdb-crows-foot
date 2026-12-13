@@ -1,0 +1,199 @@
+diff --git a/src/components/EditorCanvas/Relationship.jsx b/src/components/EditorCanvas/Relationship.jsx
+index 78e3d553c29a8bbc7297f2986504da9563ab2e12..5fa38311b06eaf023e366b3a1f4e4f3aa1e84d5d 100644
+--- a/src/components/EditorCanvas/Relationship.jsx
++++ b/src/components/EditorCanvas/Relationship.jsx
+@@ -8,7 +8,12 @@ import {
+   useRef,
+   useState,
+ } from "react";
+-import { Cardinality, ObjectType, Tab } from "../../data/constants";
++import {
++  Cardinality,
++  ObjectType,
++  Tab,
++  darkBgTheme,
++} from "../../data/constants";
+ import { calcPath, calcCompositePath } from "../../utils/calcPath";
+ import { useSettings, useLayout, useSelect, useDiagram } from "../../hooks";
+ import { SelectActionsContext } from "../../context/SelectContext";
+@@ -196,7 +201,10 @@ const RelationshipPath = memo(function RelationshipPath({
+       endPoint = path.getPointAtLength(pathLength - cardinalityOffset);
+     }
+ 
++    const path = pathRef.current;
+     setAnchors({
++      startEdge: path.getPointAtLength(0),
++      endEdge: path.getPointAtLength(path.getTotalLength()),
+       label: {
+         x: labelPoint.x - labelWidth / 2,
+         y: labelPoint.y + labelHeight / 2,
+@@ -208,6 +216,8 @@ const RelationshipPath = memo(function RelationshipPath({
+ 
+   let cardinalityStart = "1";
+   let cardinalityEnd = "1";
++  let startMany = false;
++  let endMany = false;
+ 
+   switch (data.cardinality) {
+     // the translated values are to ensure backwards compatibility
+@@ -215,11 +225,13 @@ const RelationshipPath = memo(function RelationshipPath({
+     case Cardinality.MANY_TO_ONE:
+       cardinalityStart = data.manyLabel || "n";
+       cardinalityEnd = "1";
++      startMany = true;
+       break;
+     case t(Cardinality.ONE_TO_MANY):
+     case Cardinality.ONE_TO_MANY:
+       cardinalityStart = "1";
+       cardinalityEnd = data.manyLabel || "n";
++      endMany = true;
+       break;
+     case t(Cardinality.ONE_TO_ONE):
+     case Cardinality.ONE_TO_ONE:
+@@ -232,6 +244,37 @@ const RelationshipPath = memo(function RelationshipPath({
+ 
+   if (!d) return null;
+ 
++  // crow's foot: the foreign key sits on the "many" end (on the start for one-to-one); the
++  // other end is optional when a foreign key column may be null
++  const crowsFoot =
++    settings.crowsFootNotation && !composite && anchors?.startEdge;
++  let crowsFootEnds = null;
++  if (crowsFoot) {
++    const fkAtStart = !endMany;
++    const fkTable = fkAtStart ? startTable : endTable;
++    const nullable = getRelationshipFields(data).some((pair) => {
++      const id = fkAtStart ? pair.startFieldId : pair.endFieldId;
++      const field = fkTable.fields.find((f, i) => f.id === id || i === id);
++      return field && !field.notNull && !field.primary;
++    });
++    const side = (point, table) =>
++      point.x < table.x + getTableWidth(table) / 2 ? -1 : 1;
++    crowsFootEnds = [
++      {
++        point: anchors.startEdge,
++        dir: side(anchors.startEdge, startTable),
++        many: startMany,
++        optional: fkAtStart || nullable,
++      },
++      {
++        point: anchors.endEdge,
++        dir: side(anchors.endEdge, endTable),
++        many: endMany,
++        optional: !fkAtStart || nullable,
++      },
++    ];
++  }
++
+   return (
+     <g
+       className="select-none group"
+@@ -268,7 +311,17 @@ const RelationshipPath = memo(function RelationshipPath({
+           {data.name}
+         </text>
+       )}
+-      {anchors && settings.showCardinality && (
++      {crowsFootEnds &&
++        settings.showCardinality &&
++        crowsFootEnds.map((end, i) => (
++          <CrowsFootEnd
++            key={i}
++            {...end}
++            color={data.color}
++            background={settings.mode === "dark" ? darkBgTheme : "white"}
++          />
++        ))}
++      {anchors && settings.showCardinality && !crowsFootEnds && (
+         <>
+           <CardinalityLabel
+             x={anchors.start.x}
+@@ -288,6 +341,42 @@ const RelationshipPath = memo(function RelationshipPath({
+   );
+ });
+ 
++// One end of a relationship in crow's foot notation, drawn outwards from the table edge at
++// `point` (dir -1: the line leaves to the left, 1: to the right): three prongs for "many" or a
++// bar for "one" next to the table, then a bar for "at least one" or a circle for "zero".
++function CrowsFootEnd({ point, dir, many, optional, color, background }) {
++  const { x, y } = point;
++  const at = (t) => x + dir * t;
++  const stroke = color ?? "grey";
++  const props = {
++    stroke,
++    strokeWidth: 2,
++    className: "group-hover:stroke-sky-600",
++  };
++  const bar = (t) => (
++    <line x1={at(t)} y1={y - 8} x2={at(t)} y2={y + 8} {...props} />
++  );
++  const next = many ? 20 : 14;
++  return (
++    <g>
++      {many ? (
++        <>
++          <line x1={at(14)} y1={y} x2={at(0)} y2={y - 8} {...props} />
++          <line x1={at(14)} y1={y} x2={at(0)} y2={y} {...props} />
++          <line x1={at(14)} y1={y} x2={at(0)} y2={y + 8} {...props} />
++        </>
++      ) : (
++        bar(8)
++      )}
++      {optional ? (
++        <circle cx={at(next + 5)} cy={y} r={5} fill={background} {...props} />
++      ) : (
++        bar(next)
++      )}
++    </g>
++  );
++}
++
+ function CardinalityLabel({ x, y, text, color, r = 12, padding = 14 }) {
+   const [textWidth, setTextWidth] = useState(0);
+   const textRef = useRef(null);
+diff --git a/src/components/EditorHeader/ControlPanel.jsx b/src/components/EditorHeader/ControlPanel.jsx
+index ece2ddac3c1e03802ff8e2b716ccac99df7216a2..107233e397e2cb13505e2613cba3da7012e99d82 100644
+--- a/src/components/EditorHeader/ControlPanel.jsx
++++ b/src/components/EditorHeader/ControlPanel.jsx
+@@ -1924,6 +1924,18 @@ export default function ControlPanel({
+             showCardinality: !prev.showCardinality,
+           })),
+       },
++      crows_foot_notation: {
++        state: settings.crowsFootNotation ? (
++          <i className="bi bi-toggle-on" />
++        ) : (
++          <i className="bi bi-toggle-off" />
++        ),
++        function: () =>
++          setSettings((prev) => ({
++            ...prev,
++            crowsFootNotation: !prev.crowsFootNotation,
++          })),
++      },
+       show_relationship_labels: {
+         state: settings.showRelationshipLabels ? (
+           <i className="bi bi-toggle-on" />
+diff --git a/src/context/SettingsContext.jsx b/src/context/SettingsContext.jsx
+index cbb0632a043d5deff8f96991660dd5119bf53e07..9fdd1c3b1d46583faa56f4e888b429d1540ad3f2 100644
+--- a/src/context/SettingsContext.jsx
++++ b/src/context/SettingsContext.jsx
+@@ -11,6 +11,7 @@ const defaultSettings = {
+   mode: "light",
+   autosave: true,
+   showCardinality: true,
++  crowsFootNotation: false,
+   showRelationshipLabels: true,
+   showDebugCoordinates: false,
+   showComments: false,
+diff --git a/src/i18n/locales/en.js b/src/i18n/locales/en.js
+index a7b3698f114f24698af0cde9c0462ad3aaf09ab4..44557cc8bf023280b6feb8378646a77cd13ec6de 100644
+--- a/src/i18n/locales/en.js
++++ b/src/i18n/locales/en.js
+@@ -59,6 +59,7 @@ const en = {
+     snap_to_grid: "Snap to grid",
+     show_datatype: "Show datatype",
+     show_cardinality: "Show cardinality",
++    crows_foot_notation: "Crow's foot notation",
+     theme: "Theme",
+     light: "Light",
+     dark: "Dark",

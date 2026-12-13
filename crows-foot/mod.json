@@ -1,0 +1,60 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.3.0-rc.23",
+  "id": "crows-foot",
+  "title": "Draw drawDB relationships in crow's foot notation",
+  "author": "ModJolt",
+  "app": "drawdb-io/drawdb",
+  "upstream": "https://github.com/drawdb-io/drawdb.git",
+  "base": {
+    "ref": "v1.9.0",
+    "sha": "a249c7fb730c2de9b5c2ce6e863f2ea7344ac372"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "crows-foot-drawn",
+      "run": "node \"$MODJOLT_CHECKS/crowsfoot.mjs\" shown"
+    },
+    {
+      "name": "default-unchanged",
+      "run": "node \"$MODJOLT_CHECKS/crowsfoot.mjs\" unchanged"
+    }
+  ],
+  "files": [
+    "src/components/EditorCanvas/Relationship.jsx",
+    "src/components/EditorHeader/ControlPanel.jsx",
+    "src/context/SettingsContext.jsx",
+    "src/i18n/locales/en.js"
+  ],
+  "guards": [
+    "default-unchanged"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "crows-foot-drawn"
+    ],
+    "guards": [
+      "default-unchanged"
+    ],
+    "on": {
+      "version": "v1.9.0",
+      "commit": "a249c7fb730c2de9b5c2ce6e863f2ea7344ac372",
+      "os": "darwin-arm64",
+      "node": "22.22.1",
+      "date": "2026-12-12"
+    }
+  },
+  "setup": {
+    "install": "npm ci",
+    "hints": [
+      "package.json has a build script (vite build). If the app must be built before it runs: modjolt config build \"npm run build\""
+    ],
+    "build": "node_modules/.bin/vite build --outDir \"$MODJOLT_BUILD/app\" --emptyOutDir",
+    "run": "cd {copy} && node_modules/.bin/vite --host 127.0.0.1 --port 5181 --strictPort",
+    "test": "node_modules/.bin/eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0"
+  },
+  "hash": "13ffe27a01be2f9e3f993c8b762a516b55f7f1b0285a92cac70747dfec8c40c9"
+}
