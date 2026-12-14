@@ -1,5 +1,7 @@
 # drawDB: crow's foot notation
 
+> **Archived (2026-12-14).** This mod is not installable today and is no longer in the ModJolt catalog. The repository stays public and read-only: its pinned link (commit `deb16131578d499e7aed98a25b26c1ec64984182`) and every earlier commit still resolve, and its licence and attribution are unchanged. The upstream request it answered is linked below.
+
 <!-- modjolt:generated start -->
 <img src="images/modjolt-mark.png" alt="ModJolt" width="160">
 
